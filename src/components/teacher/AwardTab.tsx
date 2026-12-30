@@ -1,5 +1,14 @@
 import React, { useMemo, useState } from 'react';
-import { Check, RotateCcw, Search, X } from 'lucide-react';
+import {
+  Check,
+  Edit3,
+  Layers,
+  Plus,
+  RotateCcw,
+  Search,
+  Trash2,
+  X,
+} from 'lucide-react';
 import { api } from '../../api';
 import type {
   ClassGroup,
@@ -9,6 +18,7 @@ import type {
   TransactionRecord,
 } from '../../types';
 import { CoinBadge } from '../CoinBadge';
+import { Modal } from '../Modal';
 import { formatRelativeTime } from '../../utils/format';
 
 interface AwardTabProps {
@@ -23,6 +33,7 @@ interface AwardTabProps {
 }
 
 export const AwardTab: React.FC<AwardTabProps> = ({
+  classes,
   students,
   presets,
   recentTransactions,
@@ -32,12 +43,22 @@ export const AwardTab: React.FC<AwardTabProps> = ({
   notify,
 }) => {
   const [search, setSearch] = useState('');
+  const [sortByClass, setSortByClass] = useState(true);
   const [selectedIds, setSelectedIds] = useState<number[]>([]);
   const [mode, setMode] = useState<'award' | 'deduct'>('award');
   const [amount, setAmount] = useState<string>('15');
   const [reason, setReason] = useState<string>('Homework Excellence');
   const [submitting, setSubmitting] = useState(false);
   const [reversingId, setReversingId] = useState<number | null>(null);
+
+  // Edit Awards Modal state
+  const [editAwardsOpen, setEditAwardsOpen] = useState(false);
+  const [newLabel, setNewLabel] = useState('');
+  const [newAmount, setNewAmount] = useState('15');
+  const [editingPresetId, setEditingPresetId] = useState<number | null>(null);
+  const [editLabel, setEditLabel] = useState('');
+  const [editAmount, setEditAmount] = useState('');
+  const [savingPreset, setSavingPreset] = useState(false);
 
   const visibleStudents = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -46,12 +67,32 @@ export const AwardTab: React.FC<AwardTabProps> = ({
       if (q) {
         return (
           s.name.toLowerCase().includes(q) ||
-          s.student_code.toLowerCase().includes(q)
+          s.student_code.toLowerCase().includes(q) ||
+          s.class_name.toLowerCase().includes(q)
         );
       }
       return true;
     });
   }, [students, selectedClassId, search]);
+
+  const groupedByClass = useMemo(() => {
+    const map = new Map<number, { cls: ClassGroup | undefined; students: StudentSummary[] }>();
+    for (const s of visibleStudents) {
+      if (!map.has(s.class_id)) {
+        map.set(s.class_id, {
+          cls: classes.find((c) => c.id === s.class_id),
+          students: [],
+        });
+      }
+      map.get(s.class_id)!.students.push(s);
+    }
+    return Array.from(map.entries()).map(([classId, group]) => ({
+      classId,
+      className: group.cls?.name ?? group.students[0]?.class_name ?? 'Class',
+      classCode: group.cls?.class_code ?? '',
+      students: group.students,
+    }));
+  }, [visibleStudents, classes]);
 
   const selectedStudents = useMemo(
     () => students.filter((s) => selectedIds.includes(s.id)),
@@ -62,6 +103,16 @@ export const AwardTab: React.FC<AwardTabProps> = ({
     setSelectedIds((prev) =>
       prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id]
     );
+  };
+
+  const toggleClassSelection = (classStudents: StudentSummary[]) => {
+    const ids = classStudents.map((s) => s.id);
+    const allSelected = ids.length > 0 && ids.every((id) => selectedIds.includes(id));
+    if (allSelected) {
+      setSelectedIds((prev) => prev.filter((id) => !ids.includes(id)));
+    } else {
+      setSelectedIds((prev) => Array.from(new Set([...prev, ...ids])));
+    }
   };
 
   const selectAllVisible = () => {
@@ -78,11 +129,11 @@ export const AwardTab: React.FC<AwardTabProps> = ({
     e.preventDefault();
     const num = Math.abs(Math.trunc(Number(amount)));
     if (selectedIds.length === 0) {
-      notify('error', 'Select at least one student.');
+      notify('error', 'Select at least one student or class.');
       return;
     }
     if (!num || !reason.trim()) {
-      notify('error', 'Enter amount and reason.');
+      notify('error', 'Enter points and reason.');
       return;
     }
 
@@ -120,7 +171,99 @@ export const AwardTab: React.FC<AwardTabProps> = ({
     }
   };
 
+  // Preset CRUD directly inside Award tab
+  const handleAddPreset = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!newLabel.trim()) return;
+    setSavingPreset(true);
+    try {
+      await api.createPreset({
+        label: newLabel.trim(),
+        amount: Number(newAmount) || 10,
+        category: 'Academic',
+      });
+      setNewLabel('');
+      setNewAmount('15');
+      notify('success', 'Award added');
+      await onRefresh();
+    } catch (err) {
+      notify('error', err instanceof Error ? err.message : 'Failed to add award.');
+    } finally {
+      setSavingPreset(false);
+    }
+  };
+
+  const startEditPreset = (p: RewardPreset) => {
+    setEditingPresetId(p.id);
+    setEditLabel(p.label);
+    setEditAmount(String(p.amount));
+  };
+
+  const handleSavePresetEdit = async (presetId: number) => {
+    if (!editLabel.trim()) return;
+    setSavingPreset(true);
+    try {
+      await api.updatePreset(presetId, {
+        label: editLabel.trim(),
+        amount: Number(editAmount) || 10,
+      });
+      setEditingPresetId(null);
+      notify('success', 'Award updated');
+      await onRefresh();
+    } catch (err) {
+      notify('error', err instanceof Error ? err.message : 'Update failed.');
+    } finally {
+      setSavingPreset(false);
+    }
+  };
+
+  const handleDeletePreset = async (presetId: number) => {
+    try {
+      await api.deletePreset(presetId);
+      notify('success', 'Award removed');
+      await onRefresh();
+    } catch (err) {
+      notify('error', err instanceof Error ? err.message : 'Delete failed.');
+    }
+  };
+
   const parsedNum = Math.abs(Math.trunc(Number(amount) || 0));
+
+  const renderStudentButton = (student: StudentSummary) => {
+    const selected = selectedIds.includes(student.id);
+    return (
+      <button
+        key={student.id}
+        type="button"
+        onClick={() => toggleStudent(student.id)}
+        className={`flex items-center justify-between gap-2.5 rounded-xl px-3.5 py-2.5 text-left transition ${
+          selected
+            ? 'bg-[#9B1C2E]/[0.06] ring-1.5 ring-[#9B1C2E]'
+            : 'bg-slate-50/70 ring-1 ring-slate-200/70 hover:bg-slate-100/80'
+        }`}
+      >
+        <div className="flex min-w-0 items-center gap-2.5">
+          <span
+            className={`flex h-4 w-4 shrink-0 items-center justify-center rounded ${
+              selected
+                ? 'bg-[#9B1C2E] text-white'
+                : 'bg-white ring-1 ring-slate-300 text-transparent'
+            }`}
+          >
+            <Check className="h-3 w-3" />
+          </span>
+          <div className="min-w-0">
+            <p className="truncate text-xs font-semibold text-slate-900">{student.name}</p>
+            <p className="truncate text-[11px] text-slate-400">
+              {student.student_code}
+              {!sortByClass && ` · ${student.class_name}`}
+            </p>
+          </div>
+        </div>
+        <CoinBadge amount={student.balance} symbol={settings.currencySymbol} size="sm" />
+      </button>
+    );
+  };
 
   return (
     <div className="grid gap-5 lg:grid-cols-12 animate-fade-up">
@@ -138,7 +281,19 @@ export const AwardTab: React.FC<AwardTabProps> = ({
                 className="w-full rounded-xl bg-slate-50 py-2 pr-3 pl-9 text-xs ring-1 ring-slate-200/80 placeholder:text-slate-400 focus:bg-white focus:ring-slate-900 focus:outline-none"
               />
             </div>
-            <div className="flex items-center gap-1.5">
+            <div className="flex flex-wrap items-center gap-1.5">
+              <button
+                type="button"
+                onClick={() => setSortByClass((v) => !v)}
+                className={`inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-semibold transition ${
+                  sortByClass
+                    ? 'bg-slate-900 text-white'
+                    : 'bg-slate-100 text-slate-700 hover:bg-slate-200/70'
+                }`}
+              >
+                <Layers className="h-3.5 w-3.5" />
+                Sort by Class
+              </button>
               <button
                 type="button"
                 onClick={selectAllVisible}
@@ -158,48 +313,58 @@ export const AwardTab: React.FC<AwardTabProps> = ({
             </div>
           </div>
 
-          <div className="mt-4 grid gap-2 sm:grid-cols-2">
-            {visibleStudents.map((student) => {
-              const selected = selectedIds.includes(student.id);
-              return (
-                <button
-                  key={student.id}
-                  type="button"
-                  onClick={() => toggleStudent(student.id)}
-                  className={`flex items-center justify-between gap-2.5 rounded-xl px-3.5 py-2.5 text-left transition ${
-                    selected
-                      ? 'bg-[#9B1C2E]/[0.06] ring-1.5 ring-[#9B1C2E]'
-                      : 'bg-slate-50/70 ring-1 ring-slate-200/70 hover:bg-slate-100/80'
-                  }`}
-                >
-                  <div className="flex min-w-0 items-center gap-2.5">
-                    <span
-                      className={`flex h-4 w-4 shrink-0 items-center justify-center rounded ${
-                        selected
-                          ? 'bg-[#9B1C2E] text-white'
-                          : 'bg-white ring-1 ring-slate-300 text-transparent'
-                      }`}
-                    >
-                      <Check className="h-3 w-3" />
-                    </span>
-                    <div className="min-w-0">
-                      <p className="truncate text-xs font-semibold text-slate-900">
-                        {student.name}
-                      </p>
-                      <p className="truncate text-[11px] text-slate-400">
-                        {student.student_code} · {student.class_name}
-                      </p>
+          {sortByClass ? (
+            <div className="mt-4 space-y-5">
+              {groupedByClass.map((group) => {
+                const allInClassSelected =
+                  group.students.length > 0 &&
+                  group.students.every((s) => selectedIds.includes(s.id));
+                const selectedInClass = group.students.filter((s) =>
+                  selectedIds.includes(s.id)
+                ).length;
+
+                return (
+                  <div key={group.classId} className="space-y-2.5">
+                    <div className="flex items-center justify-between border-b border-slate-100 pb-2">
+                      <div className="flex items-center gap-2">
+                        <span className="font-display text-xs font-bold text-slate-900">
+                          {group.className}
+                        </span>
+                        {group.classCode && (
+                          <span className="font-mono-num rounded bg-slate-100 px-1.5 py-0.5 text-[10px] font-semibold text-slate-500">
+                            {group.classCode}
+                          </span>
+                        )}
+                        <span className="text-[11px] text-slate-400">
+                          {selectedInClass > 0
+                            ? `${selectedInClass}/${group.students.length} selected`
+                            : `${group.students.length}`}
+                        </span>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => toggleClassSelection(group.students)}
+                        className={`rounded-lg px-2.5 py-1 text-[11px] font-semibold transition ${
+                          allInClassSelected
+                            ? 'bg-[#9B1C2E] text-white'
+                            : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
+                        }`}
+                      >
+                        {allInClassSelected ? 'Deselect Class' : 'Select Class'}
+                      </button>
+                    </div>
+                    <div className="grid gap-2 sm:grid-cols-2">
+                      {group.students.map(renderStudentButton)}
                     </div>
                   </div>
-                  <CoinBadge
-                    amount={student.balance}
-                    symbol={settings.currencySymbol}
-                    size="sm"
-                  />
-                </button>
-              );
-            })}
-          </div>
+                );
+              })}
+            </div>
+          ) : (
+            <div className="mt-4 grid gap-2 sm:grid-cols-2">
+              {visibleStudents.map(renderStudentButton)}
+            </div>
+          )}
         </div>
 
         {/* Recent Activity */}
@@ -299,29 +464,45 @@ export const AwardTab: React.FC<AwardTabProps> = ({
             </div>
           )}
 
-          {/* Presets */}
-          <div className="grid grid-cols-2 gap-1.5">
-            {presets.map((preset) => {
-              const active =
-                reason === preset.label && Number(amount) === Math.abs(preset.amount);
-              return (
-                <button
-                  key={preset.id}
-                  type="button"
-                  onClick={() => applyPreset(preset)}
-                  className={`flex items-center justify-between gap-2 rounded-xl px-3 py-2 text-left text-xs transition ${
-                    active
-                      ? 'bg-[#9B1C2E]/[0.07] font-semibold text-[#9B1C2E] ring-1 ring-[#9B1C2E]'
-                      : 'bg-slate-50 text-slate-700 ring-1 ring-slate-200/70 hover:bg-slate-100'
-                  }`}
-                >
-                  <span className="truncate">{preset.label}</span>
-                  <span className="font-mono-num shrink-0 font-bold text-amber-700">
-                    +{preset.amount}
-                  </span>
-                </button>
-              );
-            })}
+          {/* Presets Header + Edit Awards Button */}
+          <div>
+            <div className="mb-2 flex items-center justify-between">
+              <span className="text-[11px] font-semibold tracking-wide text-slate-400 uppercase">
+                Quick Awards
+              </span>
+              <button
+                type="button"
+                onClick={() => setEditAwardsOpen(true)}
+                className="inline-flex items-center gap-1 rounded-lg bg-slate-100 px-2.5 py-1 text-[11px] font-semibold text-slate-700 transition hover:bg-slate-200"
+              >
+                <Edit3 className="h-3 w-3" />
+                Edit Awards
+              </button>
+            </div>
+
+            <div className="grid grid-cols-2 gap-1.5">
+              {presets.map((preset) => {
+                const active =
+                  reason === preset.label && Number(amount) === Math.abs(preset.amount);
+                return (
+                  <button
+                    key={preset.id}
+                    type="button"
+                    onClick={() => applyPreset(preset)}
+                    className={`flex items-center justify-between gap-2 rounded-xl px-3 py-2 text-left text-xs transition ${
+                      active
+                        ? 'bg-[#9B1C2E]/[0.07] font-semibold text-[#9B1C2E] ring-1 ring-[#9B1C2E]'
+                        : 'bg-slate-50 text-slate-700 ring-1 ring-slate-200/70 hover:bg-slate-100'
+                    }`}
+                  >
+                    <span className="truncate">{preset.label}</span>
+                    <span className="font-mono-num shrink-0 font-bold text-amber-700">
+                      +{preset.amount}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
           </div>
 
           {/* Amount */}
@@ -376,6 +557,112 @@ export const AwardTab: React.FC<AwardTabProps> = ({
           </button>
         </form>
       </div>
+
+      {/* Edit / Add Quick Awards Modal */}
+      <Modal
+        open={editAwardsOpen}
+        onClose={() => {
+          setEditAwardsOpen(false);
+          setEditingPresetId(null);
+        }}
+        title="Edit Quick Awards"
+        maxWidthClass="max-w-lg"
+      >
+        <div className="space-y-4">
+          <form onSubmit={handleAddPreset} className="flex gap-2">
+            <input
+              type="text"
+              required
+              value={newLabel}
+              onChange={(e) => setNewLabel(e.target.value)}
+              placeholder="New award name (e.g. Fast Finisher)"
+              className="flex-1 rounded-xl bg-slate-50 px-3 py-2 text-xs ring-1 ring-slate-200 focus:bg-white focus:ring-[#9B1C2E] focus:outline-none"
+            />
+            <input
+              type="number"
+              required
+              value={newAmount}
+              onChange={(e) => setNewAmount(e.target.value)}
+              className="font-mono-num w-16 rounded-xl bg-slate-50 px-2 py-2 text-center text-xs font-bold ring-1 ring-slate-200"
+            />
+            <button
+              type="submit"
+              disabled={savingPreset}
+              className="inline-flex items-center gap-1 rounded-xl bg-[#9B1C2E] px-3 py-2 text-xs font-semibold text-white hover:bg-[#821626]"
+            >
+              <Plus className="h-3.5 w-3.5" />
+              Add
+            </button>
+          </form>
+
+          <ul className="divide-y divide-slate-100 rounded-xl ring-1 ring-slate-200/70">
+            {presets.map((p) => {
+              const isEditing = editingPresetId === p.id;
+              return (
+                <li key={p.id} className="flex items-center justify-between gap-2 px-3 py-2.5 text-xs">
+                  {isEditing ? (
+                    <>
+                      <input
+                        type="text"
+                        value={editLabel}
+                        onChange={(e) => setEditLabel(e.target.value)}
+                        className="flex-1 rounded-lg bg-slate-50 px-2 py-1 text-xs ring-1 ring-slate-300"
+                      />
+                      <input
+                        type="number"
+                        value={editAmount}
+                        onChange={(e) => setEditAmount(e.target.value)}
+                        className="font-mono-num w-14 rounded-lg bg-slate-50 px-2 py-1 text-center text-xs font-bold ring-1 ring-slate-300"
+                      />
+                      <button
+                        type="button"
+                        disabled={savingPreset}
+                        onClick={() => handleSavePresetEdit(p.id)}
+                        className="rounded-lg bg-emerald-600 p-1.5 text-white hover:bg-emerald-700"
+                        title="Save"
+                      >
+                        <Check className="h-3.5 w-3.5" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setEditingPresetId(null)}
+                        className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100"
+                      >
+                        <X className="h-3.5 w-3.5" />
+                      </button>
+                    </>
+                  ) : (
+                    <>
+                      <span className="font-medium text-slate-800">{p.label}</span>
+                      <div className="flex items-center gap-1.5">
+                        <span className="font-mono-num font-bold text-amber-700">
+                          +{p.amount} {settings.currencySymbol}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => startEditPreset(p)}
+                          className="rounded-md p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-800"
+                          title="Edit"
+                        >
+                          <Edit3 className="h-3.5 w-3.5" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => handleDeletePreset(p.id)}
+                          className="rounded-md p-1 text-slate-300 hover:bg-rose-50 hover:text-rose-600"
+                          title="Delete"
+                        >
+                          <Trash2 className="h-3.5 w-3.5" />
+                        </button>
+                      </div>
+                    </>
+                  )}
+                </li>
+              );
+            })}
+          </ul>
+        </div>
+      </Modal>
     </div>
   );
 };

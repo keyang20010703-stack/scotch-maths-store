@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import {
+  Award,
   Coins,
   LogOut,
   Package,
@@ -61,9 +62,9 @@ export const TeacherDashboard: React.FC<TeacherDashboardProps> = ({ onLogout, no
       Icon: Package,
       badge: stats.pendingOrders > 0 ? stats.pendingOrders : null,
     },
-    { id: 'award' as const, label: 'Award', Icon: Coins, badge: null },
-    { id: 'inventory' as const, label: 'Items', Icon: ShoppingBag, badge: null },
-    { id: 'students' as const, label: 'Students', Icon: Users, badge: null },
+    { id: 'award' as const, label: 'Award Points', Icon: Coins, badge: null },
+    { id: 'inventory' as const, label: 'Rewards', Icon: ShoppingBag, badge: null },
+    { id: 'students' as const, label: 'Classes & Students', Icon: Users, badge: null },
     { id: 'settings' as const, label: 'Settings', Icon: Settings, badge: null },
   ];
 
@@ -74,8 +75,8 @@ export const TeacherDashboard: React.FC<TeacherDashboardProps> = ({ onLogout, no
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-3 sm:px-6">
           {/* Left: Brand */}
           <div className="flex items-center gap-2.5">
-            <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-slate-900 text-sm font-bold text-white">
-              {settings.currencySymbol}
+            <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-slate-900 text-white">
+              <Award className="h-4 w-4" />
             </div>
             <div className="hidden sm:block">
               <span className="font-display text-sm font-bold text-slate-900">
@@ -182,7 +183,7 @@ export const TeacherDashboard: React.FC<TeacherDashboardProps> = ({ onLogout, no
               tab: 'orders' as const,
             },
             {
-              label: 'Circulation',
+              label: `Total ${settings.currencyName}`,
               value: `${stats.totalCoinsInCirculation.toLocaleString()} ${settings.currencySymbol}`,
               accent: 'text-amber-700',
               tab: 'award' as const,

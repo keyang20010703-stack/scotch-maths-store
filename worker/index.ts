@@ -121,20 +121,6 @@ app.get('/api/bootstrap', async (c) => {
   const session = await getSession(c);
   const settings = await getPublicSettings(c.env.DB);
 
-  const [classesRes, rosterRes] = await Promise.all([
-    c.env.DB.prepare(
-      `SELECT id, name, year_level, term, archived
-       FROM classes WHERE archived = 0 ORDER BY year_level ASC, name ASC`
-    ).all(),
-    c.env.DB.prepare(
-      `SELECT s.id, s.class_id, c.name as class_name, s.student_code, s.name
-       FROM students s
-       JOIN classes c ON c.id = s.class_id
-       WHERE s.active = 1 AND c.archived = 0
-       ORDER BY c.year_level ASC, s.name ASC`
-    ).all(),
-  ]);
-
   let student = null;
   let role: 'teacher' | 'student' | null = null;
   if (session) {
@@ -154,9 +140,38 @@ app.get('/api/bootstrap', async (c) => {
     role,
     student,
     settings,
-    classes: classesRes.results,
-    roster: rosterRes.results,
   });
+});
+
+// Lookup a single class by its shared class code — never exposes other classes
+app.get('/api/classes/lookup', async (c) => {
+  const rawCode = String(c.req.query('code') ?? '').trim().toUpperCase();
+  if (!rawCode) {
+    return c.json({ error: 'Enter your class code.' }, 400);
+  }
+
+  const cls = await c.env.DB.prepare(
+    `SELECT id, name, year_level, term, class_code
+     FROM classes
+     WHERE archived = 0 AND UPPER(class_code) = ?`
+  )
+    .bind(rawCode)
+    .first<{ id: number; name: string; year_level: string; term: string; class_code: string }>();
+
+  if (!cls) {
+    return c.json({ error: 'Class code not found. Check with your teacher.' }, 404);
+  }
+
+  const { results: students } = await c.env.DB.prepare(
+    `SELECT id, class_id, student_code, name
+     FROM students
+     WHERE class_id = ? AND active = 1
+     ORDER BY name ASC`
+  )
+    .bind(cls.id)
+    .all();
+
+  return c.json({ classGroup: cls, students });
 });
 
 app.post('/api/auth/student-login', async (c) => {
@@ -313,7 +328,7 @@ app.post('/api/student/orders', async (c) => {
     .run();
 
   if ((deductRes.meta.changes ?? 0) === 0) {
-    return c.json({ error: 'Not enough coins.' }, 400);
+    return c.json({ error: 'Not enough points.' }, 400);
   }
 
   // Atomic stock deduction if finite
@@ -449,7 +464,7 @@ app.get('/api/teacher/overview', async (c) => {
     await Promise.all([
       c.env.DB.prepare(
         `SELECT
-           c.id, c.name, c.year_level, c.term, c.archived,
+           c.id, c.name, c.year_level, c.term, c.class_code, c.archived,
            COUNT(DISTINCT CASE WHEN s.active = 1 THEN s.id END) as student_count,
            COALESCE(SUM(CASE WHEN s.active = 1 THEN s.balance ELSE 0 END), 0) as total_balance,
            (
@@ -921,17 +936,24 @@ app.post('/api/teacher/classes', async (c) => {
   const name = String(body?.name ?? '').trim().slice(0, 80);
   const yearLevel = String(body?.yearLevel ?? 'Year 7').trim().slice(0, 30);
   const term = String(body?.term ?? 'Term 1, 2026').trim().slice(0, 40);
+  const rawCode = String(body?.classCode ?? '').trim().toUpperCase().replace(/[^A-Z0-9-]/g, '').slice(0, 16);
   if (!name) return c.json({ error: 'Class name is required.' }, 400);
 
-  const ins = await c.env.DB.prepare(
-    'INSERT INTO classes (name, year_level, term, created_at) VALUES (?, ?, ?, ?)'
-  )
-    .bind(name, yearLevel, term, new Date().toISOString())
-    .run();
-  const classGroup = await c.env.DB.prepare('SELECT * FROM classes WHERE id = ?')
-    .bind(Number(ins.meta.last_row_id))
-    .first();
-  return c.json({ classGroup }, 201);
+  const classCode = rawCode || `${name.replace(/[^A-Za-z0-9]/g, '').toUpperCase().slice(0, 6)}${Math.floor(10 + Math.random() * 89)}`;
+
+  try {
+    const ins = await c.env.DB.prepare(
+      'INSERT INTO classes (name, year_level, term, class_code, created_at) VALUES (?, ?, ?, ?, ?)'
+    )
+      .bind(name, yearLevel, term, classCode, new Date().toISOString())
+      .run();
+    const classGroup = await c.env.DB.prepare('SELECT * FROM classes WHERE id = ?')
+      .bind(Number(ins.meta.last_row_id))
+      .first();
+    return c.json({ classGroup }, 201);
+  } catch {
+    return c.json({ error: `Class code "${classCode}" is already in use.` }, 400);
+  }
 });
 
 app.patch('/api/teacher/classes/:id', async (c) => {
@@ -939,7 +961,7 @@ app.patch('/api/teacher/classes/:id', async (c) => {
   const classId = Number(c.req.param('id'));
   const existing = await c.env.DB.prepare('SELECT * FROM classes WHERE id = ? AND archived = 0')
     .bind(classId)
-    .first<{ name: string; year_level: string; term: string }>();
+    .first<{ name: string; year_level: string; term: string; class_code: string }>();
   if (!existing) return c.json({ error: 'Class not found.' }, 404);
 
   const body = await c.req.json().catch(() => ({}));
@@ -947,14 +969,25 @@ app.patch('/api/teacher/classes/:id', async (c) => {
   const yearLevel =
     body?.yearLevel !== undefined ? String(body.yearLevel).trim().slice(0, 30) : existing.year_level;
   const term = body?.term !== undefined ? String(body.term).trim().slice(0, 40) : existing.term;
+  const classCode =
+    body?.classCode !== undefined
+      ? String(body.classCode).trim().toUpperCase().replace(/[^A-Z0-9-]/g, '').slice(0, 16)
+      : existing.class_code;
   if (!name) return c.json({ error: 'Class name required.' }, 400);
+  if (!classCode) return c.json({ error: 'Class code required.' }, 400);
 
-  await c.env.DB.prepare('UPDATE classes SET name = ?, year_level = ?, term = ? WHERE id = ?')
-    .bind(name, yearLevel, term, classId)
-    .run();
-  return c.json({
-    classGroup: await c.env.DB.prepare('SELECT * FROM classes WHERE id = ?').bind(classId).first(),
-  });
+  try {
+    await c.env.DB.prepare(
+      'UPDATE classes SET name = ?, year_level = ?, term = ?, class_code = ? WHERE id = ?'
+    )
+      .bind(name, yearLevel, term, classCode, classId)
+      .run();
+    return c.json({
+      classGroup: await c.env.DB.prepare('SELECT * FROM classes WHERE id = ?').bind(classId).first(),
+    });
+  } catch {
+    return c.json({ error: `Class code "${classCode}" is already in use.` }, 400);
+  }
 });
 
 app.delete('/api/teacher/classes/:id', async (c) => {

@@ -127,7 +127,7 @@ export const SettingsTab: React.FC<SettingsTabProps> = ({
 
           <div className="grid grid-cols-3 gap-2.5">
             <div className="col-span-2">
-              <label className="mb-1 block text-xs text-slate-500">Currency</label>
+              <label className="mb-1 block text-xs text-slate-500">Points Name</label>
               <input
                 type="text"
                 value={currencyName}
@@ -136,10 +136,10 @@ export const SettingsTab: React.FC<SettingsTabProps> = ({
               />
             </div>
             <div>
-              <label className="mb-1 block text-xs text-slate-500">Symbol</label>
+              <label className="mb-1 block text-xs text-slate-500">Unit</label>
               <input
                 type="text"
-                maxLength={4}
+                maxLength={6}
                 value={currencySymbol}
                 onChange={(e) => setCurrencySymbol(e.target.value)}
                 className="w-full rounded-xl bg-slate-50 px-3 py-2 text-center text-sm font-bold ring-1 ring-slate-200 focus:bg-white focus:outline-none"

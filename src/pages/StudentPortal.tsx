@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   ArrowDownLeft,
   ArrowUpRight,
+  Award,
   Check,
   LogOut,
   Package,
@@ -144,8 +145,8 @@ export const StudentPortal: React.FC<StudentPortalProps> = ({ onLogout, notify }
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 py-3 sm:px-6">
           {/* Brand */}
           <div className="flex items-center gap-2.5">
-            <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-[#9B1C2E] text-sm font-bold text-white">
-              {settings.currencySymbol}
+            <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-[#9B1C2E] text-white">
+              <Award className="h-4 w-4" />
             </div>
             <span className="font-display text-sm font-bold text-slate-900 sm:text-base">
               {settings.storeName}
@@ -230,12 +231,12 @@ export const StudentPortal: React.FC<StudentPortalProps> = ({ onLogout, notify }
       <main className="mx-auto max-w-6xl px-4 pt-6 sm:px-6">
         {/* Compact Balance Strip */}
         <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl bg-white px-5 py-4 shadow-[0_1px_3px_rgba(15,23,42,0.04)] ring-1 ring-slate-900/[0.06]">
-          <div className="flex items-baseline gap-3">
+          <div className="flex items-baseline gap-2.5">
             <span className="font-display font-mono-num text-3xl font-extrabold text-slate-900">
               {student.balance.toLocaleString()}
             </span>
             <span className="text-sm font-semibold text-amber-700">
-              {settings.currencySymbol} {settings.currencyName}
+              {settings.currencyName}
             </span>
           </div>
           <div className="flex items-center gap-6 text-xs">
@@ -612,7 +613,7 @@ export const StudentPortal: React.FC<StudentPortalProps> = ({ onLogout, notify }
               type="text"
               value={studentNote}
               onChange={(e) => setStudentNote(e.target.value)}
-              placeholder="Optional note (e.g. flavour, colour, lesson)..."
+              placeholder="Optional note (e.g. colour, lesson)..."
               className="w-full rounded-xl bg-slate-50 px-3.5 py-2.5 text-sm ring-1 ring-slate-200 placeholder:text-slate-400 focus:bg-white focus:ring-[#9B1C2E] focus:outline-none"
             />
 

@@ -27,9 +27,22 @@ async function request<T>(url: string, options?: RequestInit): Promise<T> {
   return data as T;
 }
 
-export interface BootstrapResponse extends AuthState {
-  classes: ClassGroup[];
-  roster: Array<{ id: number; class_id: number; class_name: string; student_code: string; name: string }>;
+export interface BootstrapResponse extends AuthState {}
+
+export interface ClassLookupResponse {
+  classGroup: {
+    id: number;
+    name: string;
+    year_level: string;
+    term: string;
+    class_code: string;
+  };
+  students: Array<{
+    id: number;
+    class_id: number;
+    student_code: string;
+    name: string;
+  }>;
 }
 
 export interface StudentDashboardResponse {
@@ -42,6 +55,9 @@ export interface StudentDashboardResponse {
 
 export const api = {
   bootstrap: () => request<BootstrapResponse>('/api/bootstrap'),
+
+  lookupClass: (code: string) =>
+    request<ClassLookupResponse>(`/api/classes/lookup?code=${encodeURIComponent(code.trim())}`),
 
   studentLogin: (payload: { studentId?: number; studentCode?: string; pin: string }) =>
     request<AuthState>('/api/auth/student-login', {
@@ -126,13 +142,16 @@ export const api = {
   deleteItem: (itemId: number) =>
     request<{ ok: boolean }>(`/api/teacher/items/${itemId}`, { method: 'DELETE' }),
 
-  createClass: (payload: { name: string; yearLevel: string; term: string }) =>
+  createClass: (payload: { name: string; yearLevel: string; term: string; classCode?: string }) =>
     request<{ classGroup: ClassGroup }>('/api/teacher/classes', {
       method: 'POST',
       body: JSON.stringify(payload),
     }),
 
-  updateClass: (classId: number, payload: { name?: string; yearLevel?: string; term?: string }) =>
+  updateClass: (
+    classId: number,
+    payload: { name?: string; yearLevel?: string; term?: string; classCode?: string }
+  ) =>
     request<{ classGroup: ClassGroup }>(`/api/teacher/classes/${classId}`, {
       method: 'PATCH',
       body: JSON.stringify(payload),

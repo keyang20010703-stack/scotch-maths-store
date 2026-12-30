@@ -11,6 +11,7 @@ export interface ClassGroup {
   name: string;
   year_level: string;
   term: string;
+  class_code: string;
   archived: number;
   student_count?: number;
   total_balance?: number;

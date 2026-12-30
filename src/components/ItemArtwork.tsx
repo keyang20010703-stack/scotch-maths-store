@@ -2,11 +2,10 @@ import React from 'react';
 import {
   Award,
   BookOpen,
+  Bookmark,
   Calculator,
-  Coffee,
   Compass,
   Crown,
-  Gift,
   Grid2x2,
   Music,
   Pencil,
@@ -14,6 +13,7 @@ import {
   Star,
   Ticket,
   Trophy,
+  Users,
   Zap,
 } from 'lucide-react';
 
@@ -24,9 +24,9 @@ export const ICON_OPTIONS = [
   { key: 'sparkles', label: 'Boost', Icon: Sparkles },
   { key: 'pencil', label: 'Stationery', Icon: Pencil },
   { key: 'music', label: 'Music', Icon: Music },
-  { key: 'coffee', label: 'Drink', Icon: Coffee },
+  { key: 'users', label: 'Partner', Icon: Users },
   { key: 'grid', label: 'Notes', Icon: Grid2x2 },
-  { key: 'gift', label: 'Treat', Icon: Gift },
+  { key: 'bookmark', label: 'Bookmark', Icon: Bookmark },
   { key: 'compass', label: 'Geometry', Icon: Compass },
   { key: 'calculator', label: 'Calculator', Icon: Calculator },
   { key: 'trophy', label: 'Trophy', Icon: Trophy },

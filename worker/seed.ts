@@ -31,10 +31,10 @@ export async function getPublicSettings(db: D1Database): Promise<PublicSettings>
 
   const map = new Map(results.map((r) => [r.key, r.value]));
   return {
-    storeName: map.get('store_name') || 'Scotch Maths Store',
+    storeName: map.get('store_name') || "Lyu's Rewards Store",
     teacherName: map.get('teacher_name') || 'Scotch College',
-    currencyName: map.get('currency_name') || 'Pi Coins',
-    currencySymbol: map.get('currency_symbol') || 'π',
+    currencyName: map.get('currency_name') || 'Points',
+    currencySymbol: map.get('currency_symbol') || 'pts',
     showDemoHint: (map.get('show_demo_hint') ?? 'true') === 'true',
   };
 }
@@ -48,10 +48,10 @@ export async function ensureSeeded(db: D1Database): Promise<void> {
   if (!existingPass) {
     const passHash = await hashSecret('scotch2026');
     await db.batch([
-      db.prepare('INSERT OR IGNORE INTO settings (key, value) VALUES (?, ?)').bind('store_name', 'Scotch Maths Store'),
+      db.prepare('INSERT OR IGNORE INTO settings (key, value) VALUES (?, ?)').bind('store_name', "Lyu's Rewards Store"),
       db.prepare('INSERT OR IGNORE INTO settings (key, value) VALUES (?, ?)').bind('teacher_name', 'Scotch College'),
-      db.prepare('INSERT OR IGNORE INTO settings (key, value) VALUES (?, ?)').bind('currency_name', 'Pi Coins'),
-      db.prepare('INSERT OR IGNORE INTO settings (key, value) VALUES (?, ?)').bind('currency_symbol', 'π'),
+      db.prepare('INSERT OR IGNORE INTO settings (key, value) VALUES (?, ?)').bind('currency_name', 'Points'),
+      db.prepare('INSERT OR IGNORE INTO settings (key, value) VALUES (?, ?)').bind('currency_symbol', 'pts'),
       db.prepare('INSERT OR IGNORE INTO settings (key, value) VALUES (?, ?)').bind('show_demo_hint', 'true'),
       db.prepare('INSERT OR IGNORE INTO settings (key, value) VALUES (?, ?)').bind('teacher_passcode_hash', passHash),
     ]);
@@ -85,23 +85,23 @@ export async function ensureSeeded(db: D1Database): Promise<void> {
     )
   );
 
-  // 2. Seed Classes
+  // 2. Seed Classes (each with a unique Class Code)
   const c7 = (
     await db
-      .prepare('INSERT INTO classes (name, year_level, term, created_at) VALUES (?, ?, ?, ?)')
-      .bind('Year 7 Maths (7M1)', 'Year 7', 'Term 1, 2026', hoursAgo(300))
+      .prepare('INSERT INTO classes (name, year_level, term, class_code, created_at) VALUES (?, ?, ?, ?, ?)')
+      .bind('Year 7 Maths (7M1)', 'Year 7', 'Term 1, 2026', '7M1', hoursAgo(300))
       .run()
   ).meta.last_row_id;
   const c8 = (
     await db
-      .prepare('INSERT INTO classes (name, year_level, term, created_at) VALUES (?, ?, ?, ?)')
-      .bind('Year 8 Maths (8M2)', 'Year 8', 'Term 1, 2026', hoursAgo(300))
+      .prepare('INSERT INTO classes (name, year_level, term, class_code, created_at) VALUES (?, ?, ?, ?, ?)')
+      .bind('Year 8 Maths (8M2)', 'Year 8', 'Term 1, 2026', '8M2', hoursAgo(300))
       .run()
   ).meta.last_row_id;
   const c9 = (
     await db
-      .prepare('INSERT INTO classes (name, year_level, term, created_at) VALUES (?, ?, ?, ?)')
-      .bind('Year 9 Maths (9M3)', 'Year 9', 'Term 1, 2026', hoursAgo(300))
+      .prepare('INSERT INTO classes (name, year_level, term, class_code, created_at) VALUES (?, ?, ?, ?, ?)')
+      .bind('Year 9 Maths (9M3)', 'Year 9', 'Term 1, 2026', '9M3', hoursAgo(300))
       .run()
   ).meta.last_row_id;
 
@@ -139,17 +139,17 @@ export async function ensureSeeded(db: D1Database): Promise<void> {
     studentIds[s.code] = Number(studentResults[idx].meta.last_row_id);
   });
 
-  // 4. Seed Items
+  // 4. Seed Non-Food Rewards Only
   const itemSeeds = [
     { key: 'hw_pass', name: 'Homework Pass (1 Night)', description: 'Skip one nightly worksheet.', category: 'Homework Passes', price: 45, stock: null, icon: 'ticket', accent: 'cardinal', featured: 1 },
-    { key: 'pi_pin', name: 'Scotch Maths π Enamel Pin', description: 'Limited cardinal & gold π pin.', category: 'Stationery & Gear', price: 60, stock: 8, icon: 'award', accent: 'gold', featured: 1 },
+    { key: 'pin', name: 'Scotch Maths Enamel Pin', description: 'Limited cardinal & gold maths pin.', category: 'Stationery & Gear', price: 60, stock: 8, icon: 'award', accent: 'gold', featured: 1 },
     { key: 'pick_seat', name: 'Pick Your Seat (1 Week)', description: 'Choose your desk for 5 lessons.', category: 'Class Privileges', price: 35, stock: 4, icon: 'crown', accent: 'navy', featured: 1 },
     { key: 'quiz_hint', name: 'Quiz Formula Hint', description: 'One formula cue on a practice quiz.', category: 'Academic Boost', price: 55, stock: 6, icon: 'sparkles', accent: 'plum', featured: 1 },
     { key: 'pencil', name: '0.5mm Drafting Pencil', description: 'Weighted pencil with spare HB leads.', category: 'Stationery & Gear', price: 25, stock: 12, icon: 'pencil', accent: 'slate', featured: 0 },
     { key: 'dj', name: 'Study Session DJ Pass', description: 'Pick the playlist for practice time.', category: 'Class Privileges', price: 30, stock: 5, icon: 'music', accent: 'navy', featured: 0 },
-    { key: 'hot_choc', name: 'Hot Chocolate Voucher', description: 'Redeemable Friday Period 4.', category: 'Treats & Prizes', price: 40, stock: 10, icon: 'coffee', accent: 'cardinal', featured: 0 },
+    { key: 'partner', name: 'Partner Choice Pass', description: 'Pick your partner for a class task.', category: 'Class Privileges', price: 30, stock: 10, icon: 'users', accent: 'cardinal', featured: 0 },
     { key: 'grid_notes', name: 'Graph Sticky Notes Set', description: 'Coordinate-grid notes & highlighters.', category: 'Stationery & Gear', price: 20, stock: 14, icon: 'grid', accent: 'emerald', featured: 0 },
-    { key: 'snack', name: 'Mystery Nut-Free Treat', description: 'Surprise snack from the prize box.', category: 'Treats & Prizes', price: 15, stock: 18, icon: 'gift', accent: 'gold', featured: 0 },
+    { key: 'warmup', name: 'Skip 1 Warm-Up Question', description: 'Pass on one daily warm-up question.', category: 'Homework Passes', price: 15, stock: 18, icon: 'zap', accent: 'gold', featured: 0 },
     { key: 'stickers', name: 'Maths Sticker Pack', description: '5 vinyl stickers for your CAS case.', category: 'Stationery & Gear', price: 10, stock: 24, icon: 'compass', accent: 'emerald', featured: 0 },
   ];
 
@@ -174,7 +174,7 @@ export async function ensureSeeded(db: D1Database): Promise<void> {
     };
   });
 
-  // 5. Seed Sample Orders
+  // 5. Seed Sample Orders (no food items)
   const orderSql = `
     INSERT INTO orders (
       student_id, item_id, item_name, item_icon_key, item_accent_color, item_image_url,
@@ -184,7 +184,7 @@ export async function ensureSeeded(db: D1Database): Promise<void> {
   `;
   const orderRes = await db.batch([
     db.prepare(orderSql).bind(studentIds.SC701, itemIds.hw_pass.id, itemIds.hw_pass.name, itemIds.hw_pass.icon, itemIds.hw_pass.accent, 1, 45, 45, 'pending', 'For Thursday Ch.4 worksheet', '', hoursAgo(3), null, null),
-    db.prepare(orderSql).bind(studentIds.SC801, itemIds.hot_choc.id, itemIds.hot_choc.name, itemIds.hot_choc.icon, itemIds.hot_choc.accent, 1, 40, 40, 'pending', 'Friday Period 4 please', '', hoursAgo(5), null, null),
+    db.prepare(orderSql).bind(studentIds.SC801, itemIds.partner.id, itemIds.partner.name, itemIds.partner.icon, itemIds.partner.accent, 1, 30, 30, 'pending', 'For Friday group project', '', hoursAgo(5), null, null),
     db.prepare(orderSql).bind(studentIds.SC702, itemIds.pencil.id, itemIds.pencil.name, itemIds.pencil.icon, itemIds.pencil.accent, 1, 25, 25, 'approved', 'Blue barrel if available', 'Ready at my desk after Period 2.', hoursAgo(18), hoursAgo(12), null),
     db.prepare(orderSql).bind(studentIds.SC901, itemIds.hw_pass.id, itemIds.hw_pass.name, itemIds.hw_pass.icon, itemIds.hw_pass.accent, 1, 45, 45, 'delivered', '', 'Issued in class.', hoursAgo(72), hoursAgo(60), hoursAgo(48)),
     db.prepare(orderSql).bind(studentIds.SC705, itemIds.dj.id, itemIds.dj.name, itemIds.dj.icon, itemIds.dj.accent, 1, 30, 30, 'delivered', 'Lo-fi Piano Mix', 'Played Friday session.', hoursAgo(96), hoursAgo(80), hoursAgo(70)),
@@ -209,8 +209,8 @@ export async function ensureSeeded(db: D1Database): Promise<void> {
     [studentIds.SC702, -25, 85, 'purchase', 'Redeemed: 0.5mm Drafting Pencil', o3, hoursAgo(18)],
 
     [studentIds.SC801, 100, 100, 'award', 'Homework Streak (Weeks 1–3)', null, hoursAgo(160)],
-    [studentIds.SC801, 70, 170, 'award', 'Top Result — Trigonometry Quiz', null, hoursAgo(40)],
-    [studentIds.SC801, -40, 130, 'purchase', 'Redeemed: Hot Chocolate Voucher', o2, hoursAgo(5)],
+    [studentIds.SC801, 60, 160, 'award', 'Top Result — Trigonometry Quiz', null, hoursAgo(40)],
+    [studentIds.SC801, -30, 130, 'purchase', 'Redeemed: Partner Choice Pass', o2, hoursAgo(5)],
 
     [studentIds.SC901, 120, 120, 'award', 'Quadratics Extension Challenge', null, hoursAgo(150)],
     [studentIds.SC901, 75, 195, 'award', 'Homework Streak + Participation', null, hoursAgo(90)],

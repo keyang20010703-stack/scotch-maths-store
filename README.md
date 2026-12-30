@@ -1,8 +1,8 @@
-# Scotch Maths Store
+# Lyu's Rewards Store
 
 **Live Site**: https://scotch-maths-store.loud-eals-v48.workers.dev
 
-A lightweight classroom reward store web app built for a Scotch College mathematics teacher. Teachers award virtual currency (**Pi Coins**, `π`) for homework, class participation, teamwork, and challenge problems; students check their balance and redeem rewards; teachers approve orders, mark deliveries, and manage store items & classes.
+A lightweight classroom rewards store built for Scotch College mathematics classes. Teachers award **Points (`pts`)** by class or individual student; students enter their **Class Code** to access only their own class roster and redeem non-food rewards; teachers approve orders, mark deliveries, edit quick awards & store rewards, and manage classes.
 
 ## Tech Stack
 

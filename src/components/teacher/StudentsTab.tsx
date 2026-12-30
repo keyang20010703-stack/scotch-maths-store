@@ -47,6 +47,7 @@ export const StudentsTab: React.FC<StudentsTabProps> = ({
   const [classModalOpen, setClassModalOpen] = useState(false);
   const [editingClass, setEditingClass] = useState<ClassGroup | null>(null);
   const [className, setClassName] = useState('');
+  const [classCode, setClassCode] = useState('');
   const [yearLevel, setYearLevel] = useState('Year 7');
   const [term, setTerm] = useState('Term 1, 2026');
 
@@ -98,6 +99,7 @@ export const StudentsTab: React.FC<StudentsTabProps> = ({
   const openCreateClass = () => {
     setEditingClass(null);
     setClassName('');
+    setClassCode('');
     setYearLevel('Year 7');
     setTerm('Term 1, 2026');
     setClassModalOpen(true);
@@ -106,6 +108,7 @@ export const StudentsTab: React.FC<StudentsTabProps> = ({
   const openEditClass = (cls: ClassGroup) => {
     setEditingClass(cls);
     setClassName(cls.name);
+    setClassCode(cls.class_code || '');
     setYearLevel(cls.year_level);
     setTerm(cls.term);
     setClassModalOpen(true);
@@ -116,10 +119,20 @@ export const StudentsTab: React.FC<StudentsTabProps> = ({
     setSaving(true);
     try {
       if (editingClass) {
-        await api.updateClass(editingClass.id, { name: className, yearLevel, term });
+        await api.updateClass(editingClass.id, {
+          name: className,
+          yearLevel,
+          term,
+          classCode: classCode || undefined,
+        });
         notify('success', 'Class updated');
       } else {
-        await api.createClass({ name: className, yearLevel, term });
+        await api.createClass({
+          name: className,
+          yearLevel,
+          term,
+          classCode: classCode || undefined,
+        });
         notify('success', 'Class created');
       }
       setClassModalOpen(false);
@@ -297,8 +310,20 @@ export const StudentsTab: React.FC<StudentsTabProps> = ({
                   : 'bg-white text-slate-700 ring-1 ring-slate-200/80'
               }`}
             >
-              <button type="button" onClick={() => onSelectClass(cls.id)}>
-                {cls.name} <span className="opacity-60">({cls.student_count ?? 0})</span>
+              <button
+                type="button"
+                onClick={() => onSelectClass(cls.id)}
+                className="inline-flex items-center gap-1.5"
+              >
+                <span>{cls.name}</span>
+                <span
+                  className={`font-mono-num rounded px-1.5 py-0.5 text-[10px] font-bold ${
+                    active ? 'bg-white/20 text-white' : 'bg-slate-100 text-slate-600'
+                  }`}
+                >
+                  {cls.class_code}
+                </span>
+                <span className="opacity-60">({cls.student_count ?? 0})</span>
               </button>
               <button
                 type="button"
@@ -483,14 +508,31 @@ export const StudentsTab: React.FC<StudentsTabProps> = ({
         title={editingClass ? 'Edit Class' : 'New Class'}
       >
         <form onSubmit={handleSaveClass} className="space-y-3">
-          <input
-            type="text"
-            required
-            value={className}
-            onChange={(e) => setClassName(e.target.value)}
-            placeholder="Class name (e.g. Year 10 Maths)"
-            className="w-full rounded-xl bg-slate-50 px-3.5 py-2.5 text-sm ring-1 ring-slate-200 focus:bg-white focus:ring-slate-900 focus:outline-none"
-          />
+          <div>
+            <label className="mb-1 block text-xs text-slate-500">Class Name</label>
+            <input
+              type="text"
+              required
+              value={className}
+              onChange={(e) => setClassName(e.target.value)}
+              placeholder="e.g. Year 10 Maths (10M1)"
+              className="w-full rounded-xl bg-slate-50 px-3.5 py-2.5 text-sm ring-1 ring-slate-200 focus:bg-white focus:ring-slate-900 focus:outline-none"
+            />
+          </div>
+          <div>
+            <label className="mb-1 block text-xs text-slate-500">
+              Class Join Code (students enter this to see only their class)
+            </label>
+            <input
+              type="text"
+              value={classCode}
+              onChange={(e) =>
+                setClassCode(e.target.value.toUpperCase().replace(/[^A-Z0-9-]/g, '').slice(0, 16))
+              }
+              placeholder="e.g. 10M1 (auto-generated if blank)"
+              className="font-mono-num w-full rounded-xl bg-slate-50 px-3.5 py-2.5 text-sm font-bold uppercase ring-1 ring-slate-200 focus:bg-white focus:ring-[#9B1C2E] focus:outline-none"
+            />
+          </div>
           <div className="grid grid-cols-2 gap-2.5">
             <input
               type="text"

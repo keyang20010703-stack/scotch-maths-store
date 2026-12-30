@@ -17,7 +17,7 @@ export const CoinBadge: React.FC<CoinBadgeProps> = ({
 }) => {
   const sizeClasses = {
     sm: 'text-xs px-2 py-0.5 gap-1',
-    md: 'text-sm px-2.5 py-1 gap-1.5',
+    md: 'text-sm px-2.5 py-1 gap-1',
     lg: 'text-base px-3 py-1.5 gap-1.5',
   }[size];
 
@@ -32,12 +32,23 @@ export const CoinBadge: React.FC<CoinBadgeProps> = ({
     ? `${amount >= 0 ? '+' : '−'}${Math.abs(amount).toLocaleString()}`
     : amount.toLocaleString();
 
+  const isPrefix = symbol === '$' || symbol === '£' || symbol === '€';
+
   return (
     <span
       className={`inline-flex items-center rounded-full font-mono-num font-semibold ${sizeClasses} ${variantClasses}`}
     >
-      <span className="font-bold opacity-80">{symbol}</span>
-      <span>{formatted}</span>
+      {isPrefix ? (
+        <>
+          <span className="font-bold opacity-80">{symbol}</span>
+          <span>{formatted}</span>
+        </>
+      ) : (
+        <>
+          <span>{formatted}</span>
+          <span className="text-[0.85em] font-medium opacity-75">{symbol}</span>
+        </>
+      )}
     </span>
   );
 };
