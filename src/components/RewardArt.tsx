@@ -1,0 +1,22 @@
+import React from 'react';
+
+export function RewardArt({kind,ink}:{kind:string;ink:string}){
+ const gold='#f3bf59', cream='#fffaf0', red='#ad3145', mint='#69baa8';
+ const line='#212e47';
+ const art:Record<string,React.ReactNode>={
+  ticket:<g transform="rotate(-9 140 70)"><path fill={red} d="M63 29h154v30a12 12 0 0 0 0 24v30H63V83a12 12 0 0 0 0 -24Z"/><path d="M78 38h124v65H78Z" fill="none" stroke={gold}/><path d="M179 31v80" stroke={cream} strokeDasharray="3 5"/><g fill={cream} stroke="none" textAnchor="middle" fontWeight="bold"><text x="128" y="60" fontSize="10" letterSpacing="1.5">HOMEWORK</text><text x="128" y="88" fontFamily="Georgia" fontSize="28">PASS</text><text x="191" y="77" fontSize="18">★</text></g></g>,
+  crown:<g><path d="M83 75v40m104 -45v45m-32 -28v36M77 70l45 -21 77 13 -42 24Z" fill={cream}/><path d="M77 70v9l80 16 42 -25v-8l-42 24z" fill={gold}/><path d="M99 89v20l36 6v-18zm0 20v13m36 -7v12" fill="#8ab1dc"/><path d="M94 77l41 7v21l-41 -7z" fill="#a9c6ea"/><path d="M112 27l17 12 12 -24 14 24 18 -12 -7 27h-48Z" fill={gold}/><path d="M119 48h48"/></g>,
+  award:<g><path d="M108 76l-12 51 23 -10 12 11 11 -42 20 43 9 -15 21 7 -21 -54" fill={red}/><circle cx="140" cy="62" r="49" fill={gold}/><circle cx="140" cy="62" r="41" fill="#852439"/><circle cx="140" cy="62" r="34" stroke="#ffdc88" fill="none" strokeDasharray="2 5"/><text x="140" y="78" fill="#fff4cd" stroke="none" fontFamily="Georgia" fontSize="54" fontWeight="bold" textAnchor="middle">π</text></g>,
+  sparkles:<g transform="rotate(7 140 70)"><rect x="79" y="35" rx="7" width="129" height="79" fill="#ac94de"/><rect x="72" y="27" width="129" height="79" rx="7" fill={cream}/><path d="M84 88l42 -43v43z" fill="#c5b6ec"/><path d="M116 88v-10h10" fill="none"/><text x="135" y="73" fontSize="12" stroke="none" fill={ink} fontWeight="bold">a²+b²=c²</text><path d="M183 9l5 12 13 4 -13 5 -5 12 -5 -12 -11 -5 11 -4Z" fill={gold}/></g>,
+  pencil:<g transform="rotate(-32 140 70)"><path d="M54 70l24 -11h127v22H78Z" fill={gold}/><path d="M54 70l24 -11v22Z" fill={cream}/><path d="M96 59v22m7 -22v22m61 -22v22"/><rect x="189" y="58" width="24" height="24" rx="3" fill="#b4c8db"/><path d="M207 58V48h-52" fill="none" strokeWidth="4"/><path d="M214 64h10v12h-10" fill={red}/></g>,
+  music:<g><circle cx="140" cy="70" r="55" fill="#35446a"/>{[33,40,47].map(r=><circle key={r} cx="140" cy="70" r={r} stroke="#8492b5" strokeWidth="1" fill="none"/>)}<circle cx="140" cy="70" r="24" fill={gold}/><circle cx="140" cy="70" r="5" fill={cream}/><path d="M183 79V32l35 -8v44" strokeWidth="6" fill="none"/><ellipse cx="174" cy="80" rx="12" ry="9" fill={red}/><ellipse cx="209" cy="69" rx="12" ry="9" fill={red}/></g>,
+  users:<g>{[115,166].map((x,i)=><g key={x} transform={'translate('+x+' 66) rotate('+(i?10:-10)+')'}><rect x="-30" y="-44" width="60" height="92" rx="9" fill={cream}/><circle cx="0" cy="-11" r="13" fill={i?mint:gold}/><path d="M-20 27Q-19 -11 0 7Q19 -11 20 27Z" fill={i?mint:gold}/></g>)}</g>,
+  grid:<g transform="rotate(-10 140 70)"><rect x="96" y="23" width="100" height="100" fill={mint}/><rect x="88" y="15" width="100" height="100" fill={cream}/>{[1,2,3,4,5,6,7,8,9].map(i=><path key={i} d={'M88 '+(15+i*10)+'h100M'+(88+i*10)+' 15v100'} stroke="#bad1cd" strokeWidth="1"/>)}<path d="M104 29v70h71" fill="none"/><path d="M109 85l20 -27 18 8 27 -36" stroke={red} strokeWidth="4" fill="none"/></g>,
+  zap:<path d="M157 10L94 79h39l-15 54 71 -76h-43z" fill={gold} strokeWidth="4"/>,
+ };
+ return <svg aria-hidden="true" className="reward-art" viewBox="0 0 280 140">
+  <g fill={ink} opacity=".22">{[0,1,2,3,4,5].map(i=><circle key={i} cx={[51,228,80,211,43,239][i]} cy={[42,36,110,107,91,69][i]} r={i%2?3:5}/>)}</g>
+  <ellipse cx="140" cy="125" rx="69" ry="6" fill={ink} opacity=".11"/>
+  <g stroke={line} strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round">{art[kind]??<g>{['Σ','π','√'].map((t,i)=><g key={t} transform={'translate('+(97+i*45)+' '+(i===1?50:82)+') rotate('+(i*18-18)+')'}><circle r="33" fill={[gold,red,mint][i]} stroke={cream} strokeWidth="6"/><text fontSize="36" fontFamily="Georgia" fontWeight="bold" textAnchor="middle" y="11" fill={cream} stroke="none">{t}</text></g>)}</g>}</g>
+ </svg>
+}

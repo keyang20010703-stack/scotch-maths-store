@@ -20,7 +20,6 @@ export const SettingsTab: React.FC<SettingsTabProps> = ({
   const [teacherName, setTeacherName] = useState(settings.teacherName);
   const [currencyName, setCurrencyName] = useState(settings.currencyName);
   const [currencySymbol, setCurrencySymbol] = useState(settings.currencySymbol);
-  const [showDemoHint, setShowDemoHint] = useState(settings.showDemoHint);
   const [savingBrand, setSavingBrand] = useState(false);
 
   const [currentPasscode, setCurrentPasscode] = useState('');
@@ -40,7 +39,6 @@ export const SettingsTab: React.FC<SettingsTabProps> = ({
         teacherName,
         currencyName,
         currencySymbol,
-        showDemoHint,
       });
       notify('success', 'Settings saved');
       await onRefresh();
@@ -147,15 +145,7 @@ export const SettingsTab: React.FC<SettingsTabProps> = ({
             </div>
           </div>
 
-          <label className="flex cursor-pointer items-center gap-2 pt-1 text-xs text-slate-600">
-            <input
-              type="checkbox"
-              checked={showDemoHint}
-              onChange={(e) => setShowDemoHint(e.target.checked)}
-              className="accent-[#9B1C2E]"
-            />
-            Show demo quick-login links on sign-in page
-          </label>
+
 
           <button
             type="submit"

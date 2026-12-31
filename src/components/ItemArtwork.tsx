@@ -1,3 +1,4 @@
+import {RewardArt} from './RewardArt';
 import React from 'react';
 import {
   Award,
@@ -128,14 +129,15 @@ export const ItemArtwork: React.FC<ItemArtworkProps> = ({
       }}
       className={`relative flex items-center justify-center overflow-hidden ${className}`}
     >
-      <div
+      {!compact && ['ticket','award','sparkles','music','users','grid','compass','crown','pencil','zap'].includes(iconKey) ?
+        <RewardArt kind={iconKey} ink={accentObj.iconColor}/> : <div
         style={{ backgroundColor: accentObj.iconBg, color: accentObj.iconColor }}
         className={`relative flex items-center justify-center shadow-[0_4px_16px_-4px_rgba(15,23,42,0.1)] ring-1 ring-black/[0.04] transition-transform duration-200 group-hover:scale-105 ${
           compact ? 'h-9 w-9 rounded-xl' : 'h-14 w-14 rounded-2xl'
         }`}
       >
         <Icon className={compact ? 'h-4 w-4' : 'h-7 w-7'} strokeWidth={1.85} />
-      </div>
+      </div>}
     </div>
   );
 };

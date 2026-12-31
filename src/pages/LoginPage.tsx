@@ -1,3 +1,4 @@
+import { RewardArt } from '../components/RewardArt';
 import React, { useMemo, useState } from 'react';
 import { ArrowLeft, ArrowRight, Award, Eye, EyeOff, Search } from 'lucide-react';
 import { api, type BootstrapResponse, type ClassLookupResponse } from '../api';
@@ -103,37 +104,14 @@ export const LoginPage: React.FC<LoginPageProps> = ({ bootstrap, onSuccess, noti
     }
   };
 
-  const quickDemo = async (who: 'student' | 'teacher') => {
-    setSubmitting(true);
-    setErrorMsg(null);
-    try {
-      if (who === 'student') {
-        const cls = await api.lookupClass('7M1');
-        const target = cls.students.find((s) => s.student_code === 'SC701') ?? cls.students[0];
-        if (!target) return;
-        const auth = await api.studentLogin({ studentId: target.id, pin: '1234' });
-        notify('success', `Signed in as ${target.name}`);
-        onSuccess(auth);
-      } else {
-        const auth = await api.teacherLogin('scotch2026');
-        onSuccess(auth);
-      }
-    } catch (err) {
-      setErrorMsg(err instanceof Error ? err.message : 'Sign-in failed.');
-    } finally {
-      setSubmitting(false);
-    }
-  };
 
   return (
     <div className="subtle-dots flex min-h-screen flex-col items-center justify-center bg-[#F6F7F9] px-4 py-10">
       <div className="w-full max-w-[430px] animate-fade-up">
         {/* Compact Brand Header */}
         <div className="mb-6 flex flex-col items-center text-center">
-          <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-[#9B1C2E] text-white shadow-[0_8px_20px_-6px_rgba(155,28,46,0.45)]">
-            <Award className="h-6 w-6" strokeWidth={2} />
-          </div>
-          <h1 className="font-display mt-3.5 text-xl font-bold text-slate-900">
+          <div className="flex w-full justify-center h-24"><RewardArt kind="award" ink="#9B1C2E"/></div>
+          <h1 className="font-display mt-3.5 text-3xl font-bold text-slate-900">
             {settings.storeName}
           </h1>
           <p className="mt-0.5 text-xs font-medium text-slate-500">{settings.teacherName}</p>
@@ -349,29 +327,6 @@ export const LoginPage: React.FC<LoginPageProps> = ({ bootstrap, onSuccess, noti
           )}
         </div>
 
-        {/* Subtle Demo Links */}
-        {settings.showDemoHint && (
-          <div className="mt-4 flex flex-wrap items-center justify-center gap-2.5 text-xs text-slate-400">
-            <span>Demo:</span>
-            <button
-              type="button"
-              disabled={submitting}
-              onClick={() => quickDemo('student')}
-              className="font-medium text-slate-600 underline-offset-2 hover:text-[#9B1C2E] hover:underline"
-            >
-              Student (Class 7M1 · 1234)
-            </button>
-            <span>·</span>
-            <button
-              type="button"
-              disabled={submitting}
-              onClick={() => quickDemo('teacher')}
-              className="font-medium text-slate-600 underline-offset-2 hover:text-slate-900 hover:underline"
-            >
-              Teacher (scotch2026)
-            </button>
-          </div>
-        )}
       </div>
     </div>
   );

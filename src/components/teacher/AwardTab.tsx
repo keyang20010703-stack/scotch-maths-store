@@ -42,6 +42,12 @@ export const AwardTab: React.FC<AwardTabProps> = ({
   onRefresh,
   notify,
 }) => {
+  const [classroom,setClassroom]=useState(false);
+  React.useEffect(()=>{
+    setSelectedIds([]);setSearch('');setLastAward(null);
+  },[selectedClassId]);
+  const [quick,setQuick]=useState(0);
+  const [lastAward,setLastAward]=useState<{id:number;after:number;reason:string}|null>(null);
   const [search, setSearch] = useState('');
   const [sortByClass, setSortByClass] = useState(true);
   const [selectedIds, setSelectedIds] = useState<number[]>([]);
@@ -137,6 +143,10 @@ export const AwardTab: React.FC<AwardTabProps> = ({
       return;
     }
 
+    if (selectedStudents.length!==selectedIds.length || selectedStudents.some(st=>selectedClassId!=='all' && st.class_id!==selectedClassId)) {
+      setSelectedIds([]);notify('error','The class list changed. Select the students again.');return;
+    }
+    if (new Set(selectedStudents.map(st=>st.class_id)).size>1 && !window.confirm('Apply this change across multiple classes?'))return;
     const signedAmount = mode === 'award' ? num : -num;
     setSubmitting(true);
     try {
@@ -265,8 +275,29 @@ export const AwardTab: React.FC<AwardTabProps> = ({
     );
   };
 
+  const actions = [{amount:1,label:'Participation'},{amount:2,label:'Clear reasoning'},{amount:3,label:'Helping others'},{amount:5,label:'Outstanding effort'}];
+  const latest=recentTransactions.find(tx=>lastAward && tx.id>lastAward.after && tx.student_id===lastAward.id && tx.reason===lastAward.reason && !tx.reversed && tx.type==='award');
+  if(classroom)return <section className="quick-awards">
+    <div className="flex justify-between items-center flex-wrap gap-3">
+      <h2>Classroom mode</h2>
+      <button onClick={()=>setClassroom(false)}>Exit classroom mode</button>
+    </div>
+    <p>Choose an award, then tap a student once to give points. Balances are hidden.</p>
+    <div className="flex gap-2 flex-wrap my-5">{actions.map((act,i)=><button key={i} aria-pressed={quick===i} onClick={()=>setQuick(i)}>+{act.amount} {act.label}</button>)}</div>
+    {selectedClassId==='all'? <p>Choose one class from the class menu to start.</p>:
+    <div className="grid grid-cols-2 gap-3 md:grid-cols-4">{visibleStudents.map(st=><button key={st.id} disabled={submitting || !!reversingId} onClick={async()=>{
+      const action=actions[quick];setSubmitting(true);
+      try{
+        await api.awardCoins({studentIds:[st.id],amount:action.amount,reason:action.label});
+        setLastAward({id:st.id,reason:action.label,after:Math.max(0,...recentTransactions.map(t=>t.id))});
+        notify('success',st.name+' +'+action.amount+' '+settings.currencySymbol);await onRefresh();
+      }catch{notify('error','Could not confirm the award. Check history before retrying.')}finally{setSubmitting(false)}
+    }}>{st.name}</button>)}</div>}
+    {latest&&<button className="mt-5" disabled={!!reversingId||submitting} onClick={()=>handleReverse(latest)}>Undo last award · {latest.student_name} +{latest.amount}</button>}
+  </section>;
   return (
     <div className="grid gap-5 lg:grid-cols-12 animate-fade-up">
+      <button className="rounded-xl bg-slate-900 px-4 py-3 text-white font-semibold text-sm lg:col-span-12" onClick={()=>{setSearch('');setSelectedIds([]);setClassroom(true)}}>Classroom mode · Quick awards without balances →</button>
       {/* Left: Student Picker + Recent */}
       <div className="space-y-5 lg:col-span-7">
         <div className="rounded-2xl bg-white p-5 ring-1 ring-slate-900/[0.06]">

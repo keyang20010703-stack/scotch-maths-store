@@ -30,6 +30,13 @@ export const StudentPortal: React.FC<StudentPortalProps> = ({ onLogout, notify }
 
   const [selectedCategory, setSelectedCategory] = useState<string>('All');
   const [searchQuery, setSearchQuery] = useState('');
+  const [wishes,setWishes]=useState<number[]>([]);
+  const [wishOnly,setWishOnly]=useState(false);
+  const [sortPrice,setSortPrice]=useState(false);
+  function saveWishes(next:number[]){
+    setWishes(next);
+    try {localStorage.setItem('rewards.wishes.'+data!.student.id, JSON.stringify(next))} catch {notify('error','Your list is available for this visit only.')}
+  }
   const [affordableOnly, setAffordableOnly] = useState(false);
 
   const [redeemItem, setRedeemItem] = useState<StoreItem | null>(null);
@@ -42,6 +49,10 @@ export const StudentPortal: React.FC<StudentPortalProps> = ({ onLogout, notify }
     try {
       const res = await api.studentDashboard();
       setData(res);
+      try{
+        const ids=JSON.parse(localStorage.getItem('rewards.wishes.'+res.student.id) || '[]');
+        if(Array.isArray(ids)) setWishes(ids.filter(id=>res.items.some(item=>item.id===id)));
+      }catch{setWishes([])}
     } catch (err) {
       notify('error', err instanceof Error ? err.message : 'Failed to load store.');
     } finally {
@@ -63,7 +74,8 @@ export const StudentPortal: React.FC<StudentPortalProps> = ({ onLogout, notify }
     const q = searchQuery.trim().toLowerCase();
     return data.items.filter((item) => {
       if (selectedCategory !== 'All' && item.category !== selectedCategory) return false;
-      if (affordableOnly && item.price > data.student.balance) return false;
+      if (wishOnly && !wishes.includes(item.id)) return false;
+      if (affordableOnly && (item.price > data.student.balance || item.stock === 0)) return false;
       if (q) {
         return (
           item.name.toLowerCase().includes(q) ||
@@ -72,8 +84,8 @@ export const StudentPortal: React.FC<StudentPortalProps> = ({ onLogout, notify }
         );
       }
       return true;
-    });
-  }, [data, selectedCategory, searchQuery, affordableOnly]);
+    }).sort((a,b)=>sortPrice?a.price-b.price:0);
+  }, [data, selectedCategory, searchQuery, affordableOnly,wishes,wishOnly,sortPrice]);
 
   const openRedeemModal = (item: StoreItem) => {
     setRedeemItem(item);
@@ -92,6 +104,7 @@ export const StudentPortal: React.FC<StudentPortalProps> = ({ onLogout, notify }
         studentNote,
       });
       notify('success', `Ordered ${redeemItem.name}`);
+      saveWishes(wishes.filter(i=>i!==redeemItem.id));
       setRedeemItem(null);
       await loadDashboard();
       setActiveTab('orders');
@@ -124,6 +137,7 @@ export const StudentPortal: React.FC<StudentPortalProps> = ({ onLogout, notify }
   }
 
   const { student, orders, transactions, settings } = data;
+  const goal=data.items.find(i=>i.id===wishes[0]);
   const activeOrdersCount = orders.filter(
     (o) => o.status === 'pending' || o.status === 'approved'
   ).length;
@@ -229,6 +243,11 @@ export const StudentPortal: React.FC<StudentPortalProps> = ({ onLogout, notify }
       </header>
 
       <main className="mx-auto max-w-6xl px-4 pt-6 sm:px-6">
+        {activeTab==='shop' && <div className="store-intro"><div><small>SCOTCH COLLEGE · MATHEMATICS</small><h1>Reward shop</h1></div>
+          <div className="goal">{goal ? <><small>YOUR SAVING GOAL</small><strong>{goal.name}</strong>
+          <progress value={Math.min(student.balance,goal.price)} max={Math.max(1,goal.price)}/>
+          <span>{goal.stock===0?'Currently sold out':student.balance>=goal.price?'Ready to redeem':(goal.price-student.balance)+' '+settings.currencySymbol+' to go'} · <button onClick={()=>saveWishes(wishes.slice(1))}>Remove goal</button></span></>
+          : <><small>YOUR SAVING GOAL</small><strong>What are you saving for?</strong><span>Tap a heart to start a wishlist on this device.</span></>}</div></div>}
         {/* Compact Balance Strip */}
         <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl bg-white px-5 py-4 shadow-[0_1px_3px_rgba(15,23,42,0.04)] ring-1 ring-slate-900/[0.06]">
           <div className="flex items-baseline gap-2.5">
@@ -257,8 +276,11 @@ export const StudentPortal: React.FC<StudentPortalProps> = ({ onLogout, notify }
         {/* SHOP TAB */}
         {activeTab === 'shop' && (
           <section className="mt-5 space-y-5 animate-fade-up">
-            {/* Minimal Filter Bar */}
-            <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
+            <div className="flex gap-3 text-xs font-semibold text-slate-700">
+              <button className="filter-link" aria-pressed={wishOnly} onClick={()=>setWishOnly(!wishOnly)}>♡ Wishlist ({wishes.length})</button>
+              <button className="filter-link" aria-pressed={sortPrice} onClick={()=>setSortPrice(!sortPrice)}>Lowest price first</button>
+            </div>
+            <div className="flex flex-wrap justify-between gap-3 sm:items-center">
               <div className="flex flex-wrap items-center gap-1.5">
                 {categories.map((cat) => (
                   <button
@@ -289,7 +311,7 @@ export const StudentPortal: React.FC<StudentPortalProps> = ({ onLogout, notify }
                   {affordableOnly && <Check className="h-3 w-3" />}
                   Affordable
                 </button>
-                <div className="relative w-44 sm:w-52">
+                <div className="relative min-w-0 flex-1 sm:w-52">
                   <Search className="pointer-events-none absolute top-1/2 left-3 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
                   <input
                     type="text"
@@ -323,6 +345,7 @@ export const StudentPortal: React.FC<StudentPortalProps> = ({ onLogout, notify }
                       className="group flex flex-col overflow-hidden rounded-2xl bg-white shadow-[0_1px_3px_rgba(15,23,42,0.04)] ring-1 ring-slate-900/[0.06] transition duration-200 hover:-translate-y-0.5 hover:shadow-[0_12px_28px_-10px_rgba(15,23,42,0.12)]"
                     >
                       <div className="relative h-36">
+                        <button className="favourite" aria-label={"Save "+item.name} aria-pressed={wishes.includes(item.id)} onClick={()=>saveWishes(wishes.includes(item.id)?wishes.filter(i=>i!==item.id):[item.id,...wishes])}>{wishes.includes(item.id)?"♥":"♡"}</button>
                         <ItemArtwork
                           imageUrl={item.image_url}
                           iconKey={item.icon_key}
@@ -330,6 +353,7 @@ export const StudentPortal: React.FC<StudentPortalProps> = ({ onLogout, notify }
                           name={item.name}
                           className="h-full w-full"
                         />
+                        {wishes.includes(item.id)&&item.id!==goal?.id && <button className="make-goal" onClick={()=>saveWishes([item.id,...wishes.filter(i=>i!==item.id)])}>Make goal</button>}
                         {item.stock !== null && (
                           <span
                             className={`absolute top-2.5 right-2.5 rounded-full px-2 py-0.5 text-[11px] font-medium backdrop-blur-xs ${
@@ -401,7 +425,7 @@ export const StudentPortal: React.FC<StudentPortalProps> = ({ onLogout, notify }
             {orders.length === 0 ? (
               <div className="rounded-2xl bg-white py-16 text-center ring-1 ring-slate-900/[0.06]">
                 <Package className="mx-auto h-8 w-8 text-slate-300" />
-                <p className="mt-2 text-sm font-medium text-slate-500">No orders yet</p>
+                <p className="mt-2 text-sm font-medium text-slate-500">No orders yet</p><button className="mt-3 text-sm font-bold text-[#9B1C2E]" onClick={()=>setActiveTab("shop")}>Browse rewards →</button>
               </div>
             ) : (
               orders.map((order) => {
@@ -412,8 +436,10 @@ export const StudentPortal: React.FC<StudentPortalProps> = ({ onLogout, notify }
                 return (
                   <div
                     key={order.id}
+                    data-reward={order.status==='approved' && ['crown','ticket','zap','music','sparkles','users'].includes(order.item_icon_key)?'pass':'item'}
                     className="rounded-2xl bg-white p-4 shadow-[0_1px_2px_rgba(15,23,42,0.03)] ring-1 ring-slate-900/[0.06]"
                   >
+                    {order.status==='approved' && ['crown','ticket','zap','music','sparkles','users'].includes(order.item_icon_key) && <p className="ticket-title">CLASSROOM PASS · #{String(order.id).padStart(4,'0')} · Show your teacher to use this reward.</p>}
                     <div className="flex flex-wrap items-center justify-between gap-4">
                       <div className="flex items-center gap-3.5">
                         <ItemArtwork
