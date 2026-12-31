@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
 
 @theme {
   --font-display: "Plus Jakarta Sans", "Inter", system-ui, -apple-system, sans-serif;
@@ -11,6 +12,7 @@
     background-color: #f6f7f9;
     color: #0f172a;
     -webkit-font-smoothing: antialiased;
+    transition: background-color 0.2s ease, color 0.2s ease;
   }
 
   button:not(:disabled) {
@@ -68,3 +70,196 @@ article:hover .reward-art{transform:translateY(-2px) scale(1.04)}
 .quick-awards button[aria-pressed=true],.quick-awards button:hover{color:white;background:#9b1c2e}
 .quick-awards button:disabled{opacity:.6}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+/* ==================== SCOTCH REWARDS STORE DARK MODE ==================== */
+html.dark {
+  color-scheme: dark;
+}
+
+html.dark body {
+  background-color: #0b1120 !important;
+  color: #f1f5f9 !important;
+}
+
+html.dark .subtle-dots {
+  background-image: radial-gradient(rgba(148, 163, 184, 0.095) 1px, transparent 1px);
+}
+
+/* Surfaces */
+html.dark .bg-\[\#F6F7F9\] { background-color: #0b1120 !important; }
+html.dark .bg-white { background-color: #131d31 !important; }
+html.dark .bg-white\/85 { background-color: rgba(19, 29, 49, 0.88) !important; }
+html.dark .bg-white\/90 { background-color: rgba(15, 23, 42, 0.9) !important; }
+html.dark .bg-white\/95 { background-color: rgba(19, 29, 49, 0.96) !important; }
+html.dark .bg-slate-50 { background-color: #18243a !important; }
+html.dark .bg-slate-50\/70 { background-color: rgba(24, 36, 58, 0.72) !important; }
+html.dark .bg-slate-100 { background-color: #1e2c45 !important; }
+html.dark .bg-slate-200 { background-color: #273754 !important; }
+html.dark .bg-slate-900 {
+  background-color: #273754 !important;
+  box-shadow: inset 0 0 0 1px rgba(148, 163, 184, 0.22);
+}
+html.dark .bg-slate-950\/40 { background-color: rgba(2, 6, 23, 0.72) !important; }
+
+/* Hover & Focus Surfaces */
+html.dark .hover\:bg-white:hover { background-color: #1b2842 !important; }
+html.dark .hover\:bg-slate-50:hover,
+html.dark .hover\:bg-slate-50\/60:hover,
+html.dark .hover\:bg-slate-50\/70:hover,
+html.dark .hover\:bg-slate-50\/80:hover { background-color: rgba(30, 44, 69, 0.74) !important; }
+html.dark .hover\:bg-slate-100:hover,
+html.dark .hover\:bg-slate-100\/80:hover { background-color: #243451 !important; }
+html.dark .hover\:bg-slate-200:hover,
+html.dark .hover\:bg-slate-200\/70:hover { background-color: #304466 !important; }
+html.dark .hover\:bg-slate-800:hover { background-color: #33486c !important; }
+html.dark .focus\:bg-white:focus { background-color: #162238 !important; }
+
+/* Typography */
+html.dark .text-slate-900 { color: #f1f5f9 !important; }
+html.dark .text-slate-800 { color: #e2e8f0 !important; }
+html.dark .text-slate-700 { color: #cbd5e1 !important; }
+html.dark .text-slate-600 { color: #94a3b8 !important; }
+html.dark .text-slate-500 { color: #94a3b8 !important; }
+html.dark .text-slate-400 { color: #7c8ea8 !important; }
+html.dark .text-slate-300 { color: #52627a !important; }
+html.dark .placeholder\:text-slate-400::placeholder { color: #64748b !important; }
+
+html.dark .hover\:text-slate-900:hover { color: #ffffff !important; }
+html.dark .hover\:text-slate-800:hover { color: #f1f5f9 !important; }
+html.dark .hover\:text-slate-700:hover { color: #e2e8f0 !important; }
+
+/* Scotch Crimson Accents */
+html.dark .text-\[\#9B1C2E\] { color: #fb7185 !important; }
+html.dark .bg-\[\#9B1C2E\] { background-color: #b42338 !important; }
+html.dark .hover\:bg-\[\#821626\]:hover { background-color: #9b1c2e !important; }
+html.dark .bg-\[\#9B1C2E\]\/\[0\.06\],
+html.dark .bg-\[\#9B1C2E\]\/\[0\.07\] { background-color: rgba(244, 63, 94, 0.16) !important; }
+html.dark .ring-\[\#9B1C2E\] { --tw-ring-color: #fb7185 !important; }
+html.dark .focus\:ring-\[\#9B1C2E\]:focus { --tw-ring-color: #fb7185 !important; }
+html.dark .focus\:ring-slate-900:focus,
+html.dark .ring-slate-900 { --tw-ring-color: #64748b !important; }
+
+/* Borders, Dividers & Rings */
+html.dark .border-slate-100 { border-color: #1e2c45 !important; }
+html.dark .border-slate-200\/80 { border-color: #273754 !important; }
+html.dark .divide-slate-100 > :not(:last-child) { border-color: #1e2c45 !important; }
+html.dark .ring-slate-900\/\[0\.06\] { --tw-ring-color: rgba(148, 163, 184, 0.16) !important; }
+html.dark .ring-slate-900\/\[0\.08\] { --tw-ring-color: rgba(148, 163, 184, 0.22) !important; }
+html.dark .ring-slate-200,
+html.dark .ring-slate-200\/70,
+html.dark .ring-slate-200\/80 { --tw-ring-color: rgba(148, 163, 184, 0.24) !important; }
+html.dark .ring-slate-300 { --tw-ring-color: rgba(148, 163, 184, 0.34) !important; }
+
+/* Semantic Badges & Status Tints */
+html.dark .bg-amber-50,
+html.dark .bg-amber-50\/90,
+html.dark .hover\:bg-amber-50:hover { background-color: rgba(245, 158, 11, 0.15) !important; }
+html.dark .text-amber-700,
+html.dark .text-amber-800,
+html.dark .text-amber-900,
+html.dark .hover\:text-amber-700:hover { color: #fcd34d !important; }
+html.dark .ring-amber-200\/80 { --tw-ring-color: rgba(251, 191, 36, 0.34) !important; }
+
+html.dark .bg-emerald-50 { background-color: rgba(16, 185, 129, 0.15) !important; }
+html.dark .text-emerald-600,
+html.dark .text-emerald-700,
+html.dark .text-emerald-800 { color: #6ee7b7 !important; }
+html.dark .ring-emerald-200\/80 { --tw-ring-color: rgba(52, 211, 153, 0.32) !important; }
+
+html.dark .bg-sky-50,
+html.dark .bg-sky-50\/70 { background-color: rgba(14, 165, 233, 0.15) !important; }
+html.dark .text-sky-700,
+html.dark .text-sky-800,
+html.dark .text-sky-900 { color: #7dd3fc !important; }
+html.dark .ring-sky-200\/80 { --tw-ring-color: rgba(56, 189, 248, 0.32) !important; }
+
+html.dark .bg-rose-50,
+html.dark .hover\:bg-rose-50:hover { background-color: rgba(244, 63, 94, 0.16) !important; }
+html.dark .text-rose-600,
+html.dark .text-rose-700,
+html.dark .hover\:text-rose-600:hover { color: #fda4af !important; }
+html.dark .ring-rose-200,
+html.dark .ring-rose-200\/80,
+html.dark .hover\:ring-rose-200:hover { --tw-ring-color: rgba(251, 113, 133, 0.36) !important; }
+
+/* Custom Store Hero, Reward Cards, Wishlist & Quick Awards */
+html.dark .reward-art {
+  filter: drop-shadow(0 6px 14px rgba(2, 6, 23, 0.45));
+}
+html.dark .store-intro {
+  background: linear-gradient(135deg, #16233d 0%, #1d2f4f 100%);
+  border: 1px solid rgba(248, 215, 144, 0.22);
+}
+html.dark .favourite,
+html.dark .make-goal {
+  background: #1b2842;
+  color: #fb7185;
+  border: 1px solid rgba(148, 163, 184, 0.28);
+  box-shadow: 0 4px 12px rgba(2, 6, 23, 0.45);
+}
+html.dark .filter-link[aria-pressed="true"] {
+  color: #fb7185;
+}
+html.dark [data-reward="pass"] {
+  background: linear-gradient(115deg, #272219 0%, #172136 100%);
+  border: 1px dashed #d4a34a;
+}
+html.dark .ticket-title {
+  color: #fcd34d;
+}
+html.dark .quick-awards {
+  background: #131d31;
+  border: 1px solid rgba(148, 163, 184, 0.16);
+  box-shadow: 0 6px 20px rgba(2, 6, 23, 0.32);
+}
+html.dark .quick-awards button {
+  background: #1b2842;
+  border: 1px solid #2d3e5e;
+  color: #e2e8f0;
+}
+html.dark .quick-awards button[aria-pressed="true"],
+html.dark .quick-awards button:hover {
+  color: #ffffff;
+  background: #b42338;
+  border-color: #e14b62;
+}
+
+/* Jewel-Toned Dark Artwork Stages */
+html.dark .item-artwork-stage[data-accent="cardinal"] {
+  background: radial-gradient(circle at 75% 25%, #3f1d2b 0%, #1f1727 72%) !important;
+}
+html.dark .item-artwork-stage[data-accent="navy"] {
+  background: radial-gradient(circle at 75% 25%, #1d2f52 0%, #141e34 72%) !important;
+}
+html.dark .item-artwork-stage[data-accent="gold"] {
+  background: radial-gradient(circle at 75% 25%, #3b2d18 0%, #1f1d24 72%) !important;
+}
+html.dark .item-artwork-stage[data-accent="emerald"] {
+  background: radial-gradient(circle at 75% 25%, #15382e 0%, #132229 72%) !important;
+}
+html.dark .item-artwork-stage[data-accent="plum"] {
+  background: radial-gradient(circle at 75% 25%, #30224d 0%, #1a1a30 72%) !important;
+}
+html.dark .item-artwork-stage[data-accent="slate"] {
+  background: radial-gradient(circle at 75% 25%, #26344b 0%, #162033 72%) !important;
+}
+html.dark .item-artwork-badge {
+  background-color: #131d31 !important;
+  box-shadow: 0 4px 16px -4px rgba(2, 6, 23, 0.55) !important;
+  --tw-ring-color: rgba(148, 163, 184, 0.25) !important;
+}
+html.dark .item-artwork-stage[data-accent="cardinal"] .item-artwork-badge { color: #fb7185 !important; }
+html.dark .item-artwork-stage[data-accent="navy"] .item-artwork-badge { color: #93c5fd !important; }
+html.dark .item-artwork-stage[data-accent="gold"] .item-artwork-badge { color: #fcd34d !important; }
+html.dark .item-artwork-stage[data-accent="emerald"] .item-artwork-badge { color: #6ee7b7 !important; }
+html.dark .item-artwork-stage[data-accent="plum"] .item-artwork-badge { color: #c4b5fd !important; }
+html.dark .item-artwork-stage[data-accent="slate"] .item-artwork-badge { color: #cbd5e1 !important; }
+
+@media print {
+  html.dark,
+  html.dark body {
+    color-scheme: light !important;
+    background: #ffffff !important;
+    color: #0f172a !important;
+  }
+}

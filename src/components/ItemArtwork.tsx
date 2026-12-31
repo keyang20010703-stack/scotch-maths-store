@@ -124,15 +124,16 @@ export const ItemArtwork: React.FC<ItemArtworkProps> = ({
 
   return (
     <div
+      data-accent={accentObj.key}
       style={{
         background: `radial-gradient(circle at 75% 25%, ${accentObj.tint} 0%, ${accentObj.surface} 72%)`,
       }}
-      className={`relative flex items-center justify-center overflow-hidden ${className}`}
+      className={`item-artwork-stage relative flex items-center justify-center overflow-hidden ${className}`}
     >
       {!compact && ['ticket','award','sparkles','music','users','grid','compass','crown','pencil','zap'].includes(iconKey) ?
         <RewardArt kind={iconKey} ink={accentObj.iconColor}/> : <div
         style={{ backgroundColor: accentObj.iconBg, color: accentObj.iconColor }}
-        className={`relative flex items-center justify-center shadow-[0_4px_16px_-4px_rgba(15,23,42,0.1)] ring-1 ring-black/[0.04] transition-transform duration-200 group-hover:scale-105 ${
+        className={`item-artwork-badge relative flex items-center justify-center shadow-[0_4px_16px_-4px_rgba(15,23,42,0.1)] ring-1 ring-black/[0.04] transition-transform duration-200 group-hover:scale-105 ${
           compact ? 'h-9 w-9 rounded-xl' : 'h-14 w-14 rounded-2xl'
         }`}
       >

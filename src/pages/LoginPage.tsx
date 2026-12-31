@@ -1,4 +1,5 @@
 import { RewardArt } from '../components/RewardArt';
+import { ThemeToggle } from '../components/ThemeToggle';
 import React, { useMemo, useState } from 'react';
 import { ArrowLeft, ArrowRight, Award, Eye, EyeOff, Search } from 'lucide-react';
 import { api, type BootstrapResponse, type ClassLookupResponse } from '../api';
@@ -106,7 +107,10 @@ export const LoginPage: React.FC<LoginPageProps> = ({ bootstrap, onSuccess, noti
 
 
   return (
-    <div className="subtle-dots flex min-h-screen flex-col items-center justify-center bg-[#F6F7F9] px-4 py-10">
+    <div className="subtle-dots relative flex min-h-screen flex-col items-center justify-center bg-[#F6F7F9] px-4 py-10">
+      <div className="fixed top-4 right-4 z-20">
+        <ThemeToggle className="bg-white shadow-xs ring-1 ring-slate-900/[0.06]" />
+      </div>
       <div className="w-full max-w-[430px] animate-fade-up">
         {/* Compact Brand Header */}
         <div className="mb-6 flex flex-col items-center text-center">

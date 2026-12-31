@@ -16,6 +16,7 @@ import { OrdersTab } from '../components/teacher/OrdersTab';
 import { InventoryTab } from '../components/teacher/InventoryTab';
 import { StudentsTab } from '../components/teacher/StudentsTab';
 import { SettingsTab } from '../components/teacher/SettingsTab';
+import { ThemeToggle } from '../components/ThemeToggle';
 
 interface TeacherDashboardProps {
   onLogout: () => void;
@@ -128,6 +129,7 @@ export const TeacherDashboard: React.FC<TeacherDashboardProps> = ({ onLogout, no
                 ))}
               </select>
             )}
+            <ThemeToggle />
             <button
               type="button"
               onClick={loadOverview}

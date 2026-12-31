@@ -16,6 +16,7 @@ import { CoinBadge } from '../components/CoinBadge';
 import { ItemArtwork } from '../components/ItemArtwork';
 import { Modal } from '../components/Modal';
 import { StatusBadge } from '../components/StatusBadge';
+import { ThemeToggle } from '../components/ThemeToggle';
 import { formatDateTime, formatRelativeTime } from '../utils/format';
 
 interface StudentPortalProps {
@@ -201,6 +202,7 @@ export const StudentPortal: React.FC<StudentPortalProps> = ({ onLogout, notify }
               <p className="text-xs font-semibold text-slate-900 leading-tight">{student.name}</p>
               <p className="text-[11px] text-slate-400">{student.class_name}</p>
             </div>
+            <ThemeToggle />
             <button
               type="button"
               onClick={loadDashboard}
